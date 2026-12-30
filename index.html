@@ -336,7 +336,7 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <h1>📮 เช็คพื้นที่พิเศษ &amp; อัตราค่าบริการไปรษณีย์ไทย <span style="font-size:12px; font-weight:600; background:rgba(255,255,255,0.22); padding:2px 8px; border-radius:999px; vertical-align:middle; margin-left:4px;">v1.4</span></h1>
+        <h1>📮 เช็คพื้นที่พิเศษ &amp; อัตราค่าบริการไปรษณีย์ไทย <span style="font-size:12px; font-weight:600; background:rgba(255,255,255,0.22); padding:2px 8px; border-radius:999px; vertical-align:middle; margin-left:4px;">v1.5</span></h1>
         <p id="modeDesc">ลูกค้าทั่วไป: พื้นที่พิเศษ 85 แห่ง บวกเพิ่ม +20 บาท/ชิ้น เท่ากันทุกพื้นที่</p>
       </div>
       <div class="customer-switch">
@@ -841,23 +841,26 @@
     let voiceIdleTimer = null;
     let lastSpokenDigits = "";
 
-    function stopListening() {
+    function resetMicUI() {
       clearTimeout(voiceIdleTimer);
+      isListening = false;
+      micBtn.classList.remove("listening");
+      micBtn.textContent = "🎤 พูดรหัส 5 หลัก";
+    }
+
+    function stopListening() {
+      resetMicUI();
       if (recognition) {
-        try { recognition.stop(); } catch (_) {}
+        const old = recognition;
+        recognition = null;
+        try { old.abort(); } catch (_) {}
       }
     }
 
     function startListening() {
       if (!SpeechRecognition) return;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      clearTimeout(voiceIdleTimer);
-
-      // สร้าง instance ใหม่ทุกครั้ง เพื่อแก้บั๊ก Chrome ที่ไม่รับเสียงในครั้งที่ 2
-      if (recognition) {
-        try { recognition.abort(); } catch (_) {}
-        recognition = null;
-      }
+      stopListening();
 
       const rec = new SpeechRecognition();
       rec.lang = "th-TH";
@@ -865,16 +868,19 @@
       rec.interimResults = true;
       rec.maxAlternatives = 1;
       recognition = rec;
+      let stoppedEarly = false;
 
       rec.onstart = () => {
+        if (recognition !== rec) return;
         isListening = true;
         lastSpokenDigits = "";
         micBtn.classList.add("listening");
         micBtn.textContent = "⏹️ หยุดฟัง (กำลังรับเสียง...)";
-        voiceStatus.textContent = "🎤 พูดเลข 2 ตัวแรก หรือครบ 5 หลักได้เลย...";
+        voiceStatus.textContent = "🎤 กำลังฟัง... พูดเลข 2 ตัวแรก หรือครบ 5 หลักได้เลย";
       };
 
       rec.onresult = (event) => {
+        if (recognition !== rec || stoppedEarly) return;
         clearTimeout(voiceIdleTimer);
         let fullTranscript = "";
         let isFinal = false;
@@ -892,10 +898,12 @@
           checkPostcode(false);
 
           if (digits.length === 5) {
+            stoppedEarly = true;
             try { rec.stop(); } catch (_) {}
           } else if (!isFinal) {
             voiceIdleTimer = setTimeout(() => {
-              if (isListening && recognition === rec) {
+              if (recognition === rec && !stoppedEarly) {
+                stoppedEarly = true;
                 try { rec.stop(); } catch (_) {}
               }
             }, 1000);
@@ -904,35 +912,36 @@
       };
 
       rec.onerror = (e) => {
-        clearTimeout(voiceIdleTimer);
+        if (recognition !== rec) return;
+        resetMicUI();
+        recognition = null;
         if (e.error === "no-speech") {
           voiceStatus.textContent = "ไม่ได้ยินเสียงพูด กรุณากดปุ่มไมค์แล้วลองใหม่";
         } else if (e.error !== "aborted") {
-          voiceStatus.textContent = `ไม่สามารถรับเสียงได้ (${e.error}) — กรุณาอนุญาตไมโครโฟน`;
+          voiceStatus.textContent = `รับเสียงไม่ได้ (${e.error}) — กรุณากดปุ่มไมค์อีกครั้ง`;
         }
       };
 
       rec.onend = () => {
-        clearTimeout(voiceIdleTimer);
-        if (recognition === rec) {
-          isListening = false;
-          recognition = null;
-          micBtn.classList.remove("listening");
-          micBtn.textContent = "🎤 พูดรหัส 5 หลัก";
-          if (lastSpokenDigits.length >= 2) {
-            checkPostcode(true);
-          }
+        if (recognition !== rec) return;
+        resetMicUI();
+        recognition = null;
+        if (lastSpokenDigits.length >= 2) {
+          checkPostcode(true);
         }
       };
 
       postcodeInput.value = "";
       checkPostcode(false);
+      isListening = true;
+      micBtn.classList.add("listening");
+      micBtn.textContent = "⏳ กำลังเปิดไมค์...";
       try {
         rec.start();
       } catch (err) {
-        isListening = false;
+        resetMicUI();
         recognition = null;
-        voiceStatus.textContent = "เริ่มรับเสียงไม่สำเร็จ กรุณากดปุ่มไมค์อีกครั้ง";
+        voiceStatus.textContent = `เปิดไมค์ไม่สำเร็จ (${err.message}) กดลองใหม่ได้เลย`;
       }
     }
 
