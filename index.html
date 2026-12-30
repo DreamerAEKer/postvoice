@@ -179,6 +179,41 @@
     .result-remote { background: #fffbeb; border-color: #fcd34d; }
     .result-island { background: #fff1f2; border-color: #fda4af; }
     .result-island_partial { background: #f5f3ff; border-color: #c4b5fd; }
+    .result-invalid { background: #fef2f2; border-color: #fca5a5; }
+
+    /* Prefix Match List */
+    .prefix-list {
+      margin-top: 12px;
+      display: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .prefix-header {
+      background: #f8fafc;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      border-bottom: 1px solid var(--border);
+    }
+    .prefix-items {
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .prefix-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.12s;
+    }
+    .prefix-item:last-child { border-bottom: none; }
+    .prefix-item:hover { background: #fef2f2; }
 
     .result-top {
       display: flex;
@@ -343,6 +378,11 @@
           <div class="result-surcharge" id="resultSurcharge">+0 บาท</div>
         </div>
         <div class="result-sub" id="resultSub">-</div>
+      </div>
+
+      <div id="prefixList" class="prefix-list">
+        <div class="prefix-header" id="prefixHeader">รายการพื้นที่พิเศษที่ขึ้นต้นด้วย...</div>
+        <div class="prefix-items" id="prefixItems"></div>
       </div>
     </div>
 
@@ -583,6 +623,9 @@
     const resultTitle = document.getElementById("resultTitle");
     const resultSurcharge = document.getElementById("resultSurcharge");
     const resultSub = document.getElementById("resultSub");
+    const prefixList = document.getElementById("prefixList");
+    const prefixHeader = document.getElementById("prefixHeader");
+    const prefixItems = document.getElementById("prefixItems");
 
     const weightInput = document.getElementById("weightInput");
     const weightUnit = document.getElementById("weightUnit");
@@ -626,13 +669,19 @@
       return 0;
     }
 
-    // ===== Postcode Check =====
+    // ===== Postcode Validation & Check =====
+    function isValidThaiPostcodePrefix(str) {
+      if (str.length < 2) return true;
+      const p2 = parseInt(str.slice(0, 2), 10);
+      return p2 >= 10 && p2 <= 96;
+    }
+
     function speakThai(text) {
       if (!speakResultChk.checked || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "th-TH";
-      utter.rate = 1.05;
+      utter.rate = 1.15;
       window.speechSynthesis.speak(utter);
     }
 
@@ -640,8 +689,10 @@
       const raw = postcodeInput.value.replace(/\D/g, "").slice(0, 5);
       if (postcodeInput.value !== raw) postcodeInput.value = raw;
 
-      if (raw.length < 5) {
+      // น้อยกว่า 2 หลัก: ซ่อนทั้งหมด
+      if (raw.length < 2) {
         resultBox.style.display = "none";
+        prefixList.style.display = "none";
         currentSurcharge = 0;
         currentPostcodeInfo = null;
         updateCalculator();
@@ -649,6 +700,74 @@
         return;
       }
 
+      // ตรวจความถูกต้องของรหัสไปรษณีย์ไทย (10xxx - 96xxx)
+      if (!isValidThaiPostcodePrefix(raw)) {
+        prefixList.style.display = "none";
+        resultBox.style.display = "block";
+        resultBox.className = "result-box result-invalid";
+        resultTitle.textContent = `❌ ${raw} — ไม่มีรหัสไปรษณีย์นี้ในประเทศไทย`;
+        resultSurcharge.textContent = "ไม่ถูกต้อง";
+        resultSurcharge.style.color = "var(--primary)";
+        resultSub.textContent = "รหัสไปรษณีย์ไทยต้องขึ้นต้นด้วย 10 ถึง 96 (10000 – 96999)";
+        currentSurcharge = 0;
+        currentPostcodeInfo = null;
+        updateCalculator();
+        renderRateTable();
+        if (shouldSpeak) speakThai("ไม่มีรหัสไปรษณีย์นี้ในระบบ");
+        return;
+      }
+
+      // กรณีพิมพ์/พูด 2–4 หลัก: แสดงรายการพื้นที่พิเศษที่ขึ้นต้นด้วยเลขนี้ทันที
+      if (raw.length >= 2 && raw.length < 5) {
+        const matches = Object.entries(SPECIAL_AREAS).filter(([pc]) => pc.startsWith(raw));
+        currentSurcharge = 0;
+        currentPostcodeInfo = null;
+        updateCalculator();
+        renderRateTable();
+
+        if (matches.length === 0) {
+          prefixList.style.display = "none";
+          resultBox.style.display = "block";
+          resultBox.className = "result-box result-normal";
+          resultTitle.textContent = `✅ หมวด ${raw}xxx — ไม่มีพื้นที่พิเศษ`;
+          resultSurcharge.textContent = "+0 บาท";
+          resultSurcharge.style.color = "var(--green)";
+          resultSub.textContent = `รหัสไปรษณีย์ที่ขึ้นต้นด้วย ${raw} ไม่มีอยู่ในรายการ 85 พื้นที่พิเศษ (ส่งปกติทุกพื้นที่)`;
+          if (shouldSpeak) speakThai(`หมวด ${raw.split("").join(" ")} ไม่มีพื้นที่พิเศษ`);
+        } else {
+          resultBox.style.display = "none";
+          prefixList.style.display = "block";
+          prefixHeader.textContent = `⚠️ พบ ${matches.length} พื้นที่พิเศษที่ขึ้นต้นด้วย "${raw}" (คลิกเพื่อเลือก)`;
+          prefixItems.innerHTML = matches.map(([pc, info]) => {
+            const sur = getSurchargeForType(info.type);
+            const badgeClass = info.type === "tourist" ? "b-tour" : info.type === "remote" ? "b-rem" : "b-isl";
+            const surText = info.type === "island_partial" ? `เกาะบางส่วน +${sur}` : `${info.label} +${sur}`;
+            return `
+              <div class="prefix-item" data-pick-pc="${pc}">
+                <div>
+                  <strong style="font-size:16px; letter-spacing:1px;">${pc}</strong>
+                  <span style="margin-left:8px;">${info.office} (จ.${info.province})</span>
+                  ${info.note ? `<div style="font-size:12px; color:var(--muted);">${info.note}</div>` : ""}
+                </div>
+                <span class="badge-rate ${badgeClass}">${surText} บาท</span>
+              </div>
+            `;
+          }).join("");
+
+          prefixItems.querySelectorAll("[data-pick-pc]").forEach((el) => {
+            el.addEventListener("click", () => {
+              postcodeInput.value = el.dataset.pickPc;
+              checkPostcode(true);
+            });
+          });
+
+          if (shouldSpeak) speakThai(`หมวด ${raw.split("").join(" ")} มีพื้นที่พิเศษ ${matches.length} แห่ง`);
+        }
+        return;
+      }
+
+      // กรณีครบ 5 หลัก
+      prefixList.style.display = "none";
       const info = SPECIAL_AREAS[raw];
       resultBox.style.display = "block";
 
@@ -660,10 +779,10 @@
         resultSurcharge.textContent = "+0 บาท";
         resultSurcharge.style.color = "var(--green)";
         resultSub.textContent = "ไม่อยู่ในรายการพื้นที่พิเศษ 85 แห่ง คิดตามอัตราปกติ";
-        if (shouldSpeak) speakThai(`รหัสไปรษณีย์ ${raw.split("").join(" ")} พื้นที่ปกติ ไม่บวกเพิ่ม`);
+        if (shouldSpeak) speakThai(`รหัส ${raw.split("").join(" ")} ปกติ`);
       } else {
         const surcharge = getSurchargeForType(info.type);
-        currentSurcharge = info.type === "island_partial" ? surcharge : surcharge;
+        currentSurcharge = surcharge;
         currentPostcodeInfo = { postcode: raw, ...info, surcharge };
 
         resultBox.className = `result-box result-${info.type}`;
@@ -678,8 +797,8 @@
 
         if (shouldSpeak) {
           const spoken = info.type === "island_partial"
-            ? `${info.office} จังหวัด${info.province} เกาะบางส่วน ${info.note} ถ้าอยู่บนเกาะบวกเพิ่ม ${surcharge} บาท`
-            : `${info.office} จังหวัด${info.province} ${info.label} บวกเพิ่ม ${surcharge} บาท`;
+            ? `${info.office} เกาะบางส่วน ${info.note} ถ้าอยู่บนเกาะบวก ${surcharge} บาท`
+            : `${info.office} ${info.label} บวก ${surcharge} บาท`;
           speakThai(spoken);
         }
       }
@@ -724,25 +843,31 @@
     } else {
       recognition = new SpeechRecognition();
       recognition.lang = "th-TH";
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
         micBtn.classList.add("listening");
-        micBtn.textContent = "🔴 กำลังฟัง... พูดเลข 5 หลัก";
-        voiceStatus.textContent = "กำลังฟังเสียง...";
+        micBtn.textContent = "🔴 กำลังฟัง... พูด 2 หรือ 5 หลัก";
+        voiceStatus.textContent = "กำลังฟังเสียง (แสดงผลทันทีระหว่างพูด)...";
       };
 
       recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        const digits = extractFiveDigits(transcript);
-        voiceStatus.textContent = `ได้ยินว่า: "${transcript}" → แปลงเป็น: ${digits || "(ไม่พบตัวเลข)"}`;
-        if (digits.length === 5) {
+        let fullTranscript = "";
+        let isFinal = false;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          fullTranscript += event.results[i][0].transcript;
+          if (event.results[i].isFinal) isFinal = true;
+        }
+        const digits = extractFiveDigits(fullTranscript);
+        voiceStatus.textContent = `ได้ยินว่า: "${fullTranscript.trim()}" → ${digits || "..."}`;
+
+        if (digits.length >= 2) {
           postcodeInput.value = digits;
-          checkPostcode(true);
-        } else if (digits.length > 0) {
-          postcodeInput.value = digits;
-          voiceStatus.textContent += " (กรุณาพูดให้ครบ 5 หลัก)";
+          checkPostcode(isFinal || digits.length === 5);
+          if (digits.length === 5) {
+            try { recognition.stop(); } catch (_) {}
+          }
         }
       };
 
