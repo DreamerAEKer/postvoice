@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เช็คพื้นที่พิเศษ &amp; อัตราค่าบริการไปรษณีย์ไทย (พิมพ์/พูด 5 หลัก)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #dc2626;
+      --primary-dark: #991b1b;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+      color: #fff;
+      padding: 16px 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.14);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
+
+    /* Big Customer Type Switcher in Header */
+    .customer-switch {
+      display: inline-flex;
+      background: rgba(0,0,0,0.22);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+    .cust-btn {
+      border: none;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: rgba(255,255,255,0.85);
+      transition: all 0.15s;
+    }
+    .cust-btn.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+      margin-bottom: 16px;
+    }
+
+    /* Search & Voice Box */
+    .search-hero {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+    .postcode-input {
+      flex: 1;
+      min-width: 220px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      padding: 12px 16px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      text-align: center;
+      transition: border-color 0.15s;
+    }
+    .postcode-input:focus { border-color: var(--primary); }
+    .postcode-input::placeholder {
+      font-size: 15px;
+      letter-spacing: 0;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+
+    .btn-mic {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .btn-mic:hover { background: var(--primary-dark); }
+    .btn-mic.listening {
+      background: #16a34a;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(22, 163, 74, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+    }
+
+    .btn-clear {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-clear:hover { background: #f8fafc; }
+
+    .voice-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Result Banner */
+    .result-box {
+      margin-top: 16px;
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 2px solid var(--border);
+      display: none;
+    }
+    .result-normal { background: #f0fdf4; border-color: #86efac; }
+    .result-tourist { background: #eff6ff; border-color: #93c5fd; }
+    .result-remote { background: #fffbeb; border-color: #fcd34d; }
+    .result-island { background: #fff1f2; border-color: #fda4af; }
+    .result-island_partial { background: #f5f3ff; border-color: #c4b5fd; }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .result-title { font-size: 20px; font-weight: 800; }
+    .result-surcharge {
+      font-size: 22px;
+      font-weight: 800;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .result-sub { font-size: 14px; margin-top: 4px; color: #334155; }
+
+    /* Weight Calculator */
+    .calc-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .weight-input {
+      width: 140px;
+      padding: 9px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    select {
+      padding: 9px 12px;
+      font-size: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 768px) {
+      .calc-grid { grid-template-columns: 1fr; }
+    }
+    .price-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #f8fafc;
+    }
+    .price-card h3 { margin: 0 0 6px; font-size: 14px; color: #334155; }
+    .price-big { font-size: 26px; font-weight: 800; color: var(--primary); }
+    .price-detail { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Rate Tables Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 440px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+    th {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      font-weight: 700;
+      color: #334155;
+    }
+    tr.highlight-row td { background: #fef2f2; font-weight: 700; }
+    .note-foot { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+    .badge-rate {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .b-tour { background: #dbeafe; color: #1e40af; }
+    .b-rem { background: #fef3c7; color: #92400e; }
+    .b-isl { background: #fce7f3; color: #9d174d; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>📮 เช็คพื้นที่พิเศษ &amp; อัตราค่าบริการไปรษณีย์ไทย</h1>
+        <p id="modeDesc">ลูกค้าทั่วไป: พื้นที่พิเศษ 85 แห่ง บวกเพิ่ม +20 บาท/ชิ้น เท่ากันทุกพื้นที่</p>
+      </div>
+      <div class="customer-switch">
+        <button type="button" class="cust-btn active" id="btnNormalCust">👤 ลูกค้าทั่วไป (+20)</button>
+        <button type="button" class="cust-btn" id="btnPackageCust">📦 ลูกค้า Package (+20 / +40 / +50)</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Voice & Text Postcode Checker -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <div style="font-weight:700; font-size:15px;">🔎 พิมพ์หรือพูดรหัสไปรษณีย์ 5 หลัก</div>
+        <div>
+          <span class="badge-rate b-tour" id="badgeTour">ท่องเที่ยว +20</span>
+          <span class="badge-rate b-rem" id="badgeRem">ห่างไกล +20</span>
+          <span class="badge-rate b-isl" id="badgeIsl">เกาะ +20</span>
+        </div>
+      </div>
+
+      <div class="search-hero">
+        <input type="text" id="postcodeInput" class="postcode-input" maxlength="5" inputmode="numeric" placeholder="พิมพ์เลข 5 หลัก เช่น 58130, 84140, 83000" />
+        <button type="button" class="btn-mic" id="micBtn">🎤 พูดรหัส 5 หลัก</button>
+        <button type="button" class="btn-clear" id="clearBtn">ล้าง</button>
+      </div>
+
+      <div class="voice-meta">
+        <span id="voiceStatus">พร้อมรับเสียงภาษาไทย (กดปุ่มไมค์แล้วพูดเลข 5 หลัก เช่น "ห้า แปด หนึ่ง สาม ศูนย์")</span>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="speakResultChk" checked />
+          🔊 อ่านผลออกเสียงอัตโนมัติ
+        </label>
+      </div>
+
+      <div id="resultBox" class="result-box">
+        <div class="result-top">
+          <div class="result-title" id="resultTitle">-</div>
+          <div class="result-surcharge" id="resultSurcharge">+0 บาท</div>
+        </div>
+        <div class="result-sub" id="resultSub">-</div>
+      </div>
+    </div>
+
+    <!-- Weight & Price Calculator -->
+    <div class="card">
+      <h2 style="margin:0 0 12px; font-size:16px;">⚖️ คำนวณค่าส่งตามน้ำหนัก (รวมค่าพื้นที่พิเศษอัตโนมัติ)</h2>
+      <div class="calc-bar">
+        <input type="number" id="weightInput" class="weight-input" min="1" step="any" placeholder="น้ำหนัก" value="1" />
+        <select id="weightUnit">
+          <option value="kg" selected>กิโลกรัม (กก.)</option>
+          <option value="g">กรัม (ก.)</option>
+        </select>
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:13px;">
+          <input type="checkbox" id="chkFuel" checked />
+          รวม Fuel Charge (+3 บาท)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:13px;">
+          <input type="checkbox" id="chkReceipt" />
+          รวมใบตอบรับ (EMS +12 / eCo,ลงทะเบียน +3)
+        </label>
+      </div>
+
+      <div class="calc-grid">
+        <div class="price-card">
+          <h3>🚀 EMS ในประเทศ (สูงสุด 30 กก.)</h3>
+          <div class="price-big" id="emsPrice">-</div>
+          <div class="price-detail" id="emsDetail">-</div>
+        </div>
+        <div class="price-card">
+          <h3>🌿 eCo-Post (สูงสุด 10 กก.)</h3>
+          <div class="price-big" id="ecoPrice">-</div>
+          <div class="price-detail" id="ecoDetail">-</div>
+        </div>
+        <div class="price-card">
+          <h3>✉️ ไปรษณีย์ลงทะเบียน (สูงสุด 2 กก.)</h3>
+          <div class="price-big" id="regPrice">-</div>
+          <div class="price-detail" id="regDetail">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full Rate Tables -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:16px;">📋 ตารางอัตราค่าบริการไปรษณีย์ในประเทศ (ตรวจอัตรา 3 ส.ค. 2569)</h2>
+        <span id="tableSurchargeNote" style="font-size:12px; font-weight:700; color:var(--primary);"></span>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="ems">EMS ในประเทศ (สูงสุด 30 กก.)</button>
+        <button type="button" class="tab-btn" data-tab="eco">eCo-Post (สูงสุด 10 กก.)</button>
+        <button type="button" class="tab-btn" data-tab="reg">ไปรษณีย์ลงทะเบียน (สูงสุด 2 กก.)</button>
+      </div>
+
+      <div class="table-wrap" id="rateTableWrap"></div>
+      <div class="note-foot" id="rateTableNote"></div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 1. ฐานข้อมูล 85 พื้นที่พิเศษ (ปณท.รป.(รฝ.1)/1121 หน้า 6-7) =====
+    const SPECIAL_AREAS = {
+      // ท่องเที่ยวพิเศษ
+      "83000": { type: "tourist", label: "พื้นที่ท่องเที่ยวพิเศษ", office: "ภูเก็ต", province: "ภูเก็ต" },
+      "83100": { type: "tourist", label: "พื้นที่ท่องเที่ยวพิเศษ", office: "กะรน", province: "ภูเก็ต" },
+      "83110": { type: "tourist", label: "พื้นที่ท่องเที่ยวพิเศษ", office: "ถลาง", province: "ภูเก็ต" },
+      "83120": { type: "tourist", label: "พื้นที่ท่องเที่ยวพิเศษ", office: "กะทู้", province: "ภูเก็ต" },
+      "83130": { type: "tourist", label: "พื้นที่ท่องเที่ยวพิเศษ", office: "ราไวย์", province: "ภูเก็ต" },
+      "83150": { type: "tourist", label: "พื้นที่ท่องเที่ยวพิเศษ", office: "ป่าตอง", province: "ภูเก็ต" },
+      // พื้นที่ห่างไกล (52 แห่ง)
+      "50250": { type: "remote", label: "พื้นที่ห่างไกล", office: "สะเมิง", province: "เชียงใหม่" },
+      "50310": { type: "remote", label: "พื้นที่ห่างไกล", office: "อมก๋อย", province: "เชียงใหม่" },
+      "50350": { type: "remote", label: "พื้นที่ห่างไกล", office: "เวียงแหง", province: "เชียงใหม่" },
+      "55130": { type: "remote", label: "พื้นที่ห่างไกล", office: "ทุ่งช้าง", province: "น่าน" },
+      "55220": { type: "remote", label: "พื้นที่ห่างไกล", office: "บ่อเกลือ", province: "น่าน" },
+      "57170": { type: "remote", label: "พื้นที่ห่างไกล", office: "เวียงป่าเป้า", province: "เชียงราย" },
+      "57180": { type: "remote", label: "พื้นที่ห่างไกล", office: "แม่สรวย", province: "เชียงราย" },
+      "57260": { type: "remote", label: "พื้นที่ห่างไกล", office: "แม่เจดีย์", province: "เชียงราย" },
+      "57310": { type: "remote", label: "พื้นที่ห่างไกล", office: "เวียงแก่น", province: "เชียงราย" },
+      "57340": { type: "remote", label: "พื้นที่ห่างไกล", office: "ขุนตาล", province: "เชียงราย" },
+      "58000": { type: "remote", label: "พื้นที่ห่างไกล", office: "แม่ฮ่องสอน", province: "แม่ฮ่องสอน" },
+      "58110": { type: "remote", label: "พื้นที่ห่างไกล", office: "แม่สะเรียง", province: "แม่ฮ่องสอน" },
+      "58120": { type: "remote", label: "พื้นที่ห่างไกล", office: "แม่ลาน้อย", province: "แม่ฮ่องสอน" },
+      "58130": { type: "remote", label: "พื้นที่ห่างไกล", office: "ปาย", province: "แม่ฮ่องสอน" },
+      "58140": { type: "remote", label: "พื้นที่ห่างไกล", office: "ขุนยวม", province: "แม่ฮ่องสอน" },
+      "58150": { type: "remote", label: "พื้นที่ห่างไกล", office: "ปางมะผ้า", province: "แม่ฮ่องสอน" },
+      "63150": { type: "remote", label: "พื้นที่ห่างไกล", office: "ท่าสองยาง", province: "ตาก" },
+      "63170": { type: "remote", label: "พื้นที่ห่างไกล", office: "อุ้มผาง", province: "ตาก" },
+      "71180": { type: "remote", label: "พื้นที่ห่างไกล", office: "ทองผาภูมิ", province: "กาญจนบุรี" },
+      "71240": { type: "remote", label: "พื้นที่ห่างไกล", office: "สังขละบุรี", province: "กาญจนบุรี" },
+      "94000": { type: "remote", label: "พื้นที่ห่างไกล", office: "ปัตตานี", province: "ปัตตานี" },
+      "94110": { type: "remote", label: "พื้นที่ห่างไกล", office: "สายบุรี", province: "ปัตตานี" },
+      "94120": { type: "remote", label: "พื้นที่ห่างไกล", office: "โคกโพธิ์", province: "ปัตตานี" },
+      "94130": { type: "remote", label: "พื้นที่ห่างไกล", office: "ปะนาเระ", province: "ปัตตานี" },
+      "94140": { type: "remote", label: "พื้นที่ห่างไกล", office: "มายอ", province: "ปัตตานี" },
+      "94150": { type: "remote", label: "พื้นที่ห่างไกล", office: "ยะหริ่ง", province: "ปัตตานี" },
+      "94160": { type: "remote", label: "พื้นที่ห่างไกล", office: "ยะรัง", province: "ปัตตานี" },
+      "94170": { type: "remote", label: "พื้นที่ห่างไกล", office: "หนองจิก", province: "ปัตตานี" },
+      "94180": { type: "remote", label: "พื้นที่ห่างไกล", office: "นาประดู่", province: "ปัตตานี" },
+      "94190": { type: "remote", label: "พื้นที่ห่างไกล", office: "ปาลัส", province: "ปัตตานี" },
+      "94220": { type: "remote", label: "พื้นที่ห่างไกล", office: "ไม้แก่น", province: "ปัตตานี" },
+      "94230": { type: "remote", label: "พื้นที่ห่างไกล", office: "กะพ้อ", province: "ปัตตานี" },
+      "95000": { type: "remote", label: "พื้นที่ห่างไกล", office: "ยะลา", province: "ยะลา" },
+      "95110": { type: "remote", label: "พื้นที่ห่างไกล", office: "เบตง", province: "ยะลา" },
+      "95120": { type: "remote", label: "พื้นที่ห่างไกล", office: "ยะหา", province: "ยะลา" },
+      "95130": { type: "remote", label: "พื้นที่ห่างไกล", office: "บันนังสตา", province: "ยะลา" },
+      "95140": { type: "remote", label: "พื้นที่ห่างไกล", office: "รามัน", province: "ยะลา" },
+      "95150": { type: "remote", label: "พื้นที่ห่างไกล", office: "ธารโต", province: "ยะลา" },
+      "95160": { type: "remote", label: "พื้นที่ห่างไกล", office: "ลำใหม่", province: "ยะลา" },
+      "95170": { type: "remote", label: "พื้นที่ห่างไกล", office: "แม่หวาด", province: "ยะลา" },
+      "96000": { type: "remote", label: "พื้นที่ห่างไกล", office: "นราธิวาส", province: "นราธิวาส" },
+      "96110": { type: "remote", label: "พื้นที่ห่างไกล", office: "ตากใบ", province: "นราธิวาส" },
+      "96120": { type: "remote", label: "พื้นที่ห่างไกล", office: "สุไหงโก-ลก", province: "นราธิวาส" },
+      "96130": { type: "remote", label: "พื้นที่ห่างไกล", office: "ตันหยงมัส", province: "นราธิวาส" },
+      "96140": { type: "remote", label: "พื้นที่ห่างไกล", office: "สุไหงปาดี", province: "นราธิวาส" },
+      "96150": { type: "remote", label: "พื้นที่ห่างไกล", office: "รือเสาะ", province: "นราธิวาส" },
+      "96160": { type: "remote", label: "พื้นที่ห่างไกล", office: "แว้ง", province: "นราธิวาส" },
+      "96170": { type: "remote", label: "พื้นที่ห่างไกล", office: "บาเจาะ", province: "นราธิวาส" },
+      "96180": { type: "remote", label: "พื้นที่ห่างไกล", office: "ยี่งอ", province: "นราธิวาส" },
+      "96190": { type: "remote", label: "พื้นที่ห่างไกล", office: "สุคิริน", province: "นราธิวาส" },
+      "96210": { type: "remote", label: "พื้นที่ห่างไกล", office: "ศรีสาคร", province: "นราธิวาส" },
+      "96220": { type: "remote", label: "พื้นที่ห่างไกล", office: "ดุซงญอ", province: "นราธิวาส" },
+      // พื้นที่เกาะ ทั้งรหัสไปรษณีย์ (11 แห่ง)
+      "20120": { type: "island", label: "พื้นที่เกาะ", office: "เกาะสีชัง", province: "ชลบุรี" },
+      "23170": { type: "island", label: "พื้นที่เกาะ", office: "เกาะช้าง", province: "ตราด" },
+      "81150": { type: "island", label: "พื้นที่เกาะ", office: "เกาะลันตา", province: "กระบี่" },
+      "81210": { type: "island", label: "พื้นที่เกาะ", office: "เกาะพีพี", province: "กระบี่" },
+      "82160": { type: "island", label: "พื้นที่เกาะ", office: "เกาะยาว", province: "พังงา" },
+      "84140": { type: "island", label: "พื้นที่เกาะ", office: "เกาะสมุย", province: "สุราษฎร์ธานี" },
+      "84310": { type: "island", label: "พื้นที่เกาะ", office: "ละไม", province: "สุราษฎร์ธานี" },
+      "84320": { type: "island", label: "พื้นที่เกาะ", office: "เฉวง", province: "สุราษฎร์ธานี" },
+      "84330": { type: "island", label: "พื้นที่เกาะ", office: "แม่น้ำ", province: "สุราษฎร์ธานี" },
+      "84280": { type: "island", label: "พื้นที่เกาะ", office: "เกาะพะงัน", province: "สุราษฎร์ธานี" },
+      "84360": { type: "island", label: "พื้นที่เกาะ", office: "เกาะเต่า", province: "สุราษฎร์ธานี" },
+      // พื้นที่เกาะ เฉพาะบางส่วน (12 รหัส)
+      "20150": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "บางละมุง", province: "ชลบุรี", note: "เฉพาะเกาะล้าน (ม.7 นาเกลือ)" },
+      "21160": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "เพ", province: "ระยอง", note: "เฉพาะเกาะเสม็ด (ม.4 เพ)" },
+      "23000": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "ตราด", province: "ตราด", note: "เฉพาะเกาะกูด (ม.1-6 เกาะกูด)" },
+      "23120": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "แหลมงอบ", province: "ตราด", note: "เฉพาะเกาะหมาก (ม.1-2 เกาะหมาก)" },
+      "81130": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "เหนือคลอง", province: "กระบี่", note: "เฉพาะเกาะศรีบอยา (ม.1-7)" },
+      "82000": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "พังงา", province: "พังงา", note: "เฉพาะเกาะปันหยี (ม.1-4)" },
+      "84220": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "ดอนสัก", province: "สุราษฎร์ธานี", note: "เฉพาะเกาะพลวย (ม.1), เกาะนกเภา (ม.11)" },
+      "85000": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "ระนอง", province: "ระนอง", note: "เฉพาะเกาะพยาม (ม.1)" },
+      "91000": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "สตูล", province: "สตูล", note: "เฉพาะเกาะสาหร่าย (ม.1-6), ปูยู (ม.1-3)" },
+      "91110": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "ละงู", province: "สตูล", note: "เฉพาะเกาะหลีเป๊ะ (ม.7-8), เกาะบุโหลน (ม.3)" },
+      "92110": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "กันตัง", province: "ตรัง", note: "เฉพาะเกาะลิบง (ม.1,4,5,7), เกาะมุกต์ (ม.2)" },
+      "92120": { type: "island_partial", label: "พื้นที่เกาะ (เฉพาะบางส่วน)", office: "ปะเหลียน", province: "ตรัง", note: "เฉพาะเกาะสุกร (ม.1-4)" }
+    };
+
+    // ===== 2. ตารางอัตราค่าบริการจาก PDF (3 ส.ค. 2569) =====
+    const EMS_RATES = [
+      { maxG: 20, label: "20 กรัม", base: 32 },
+      { maxG: 100, label: "100 กรัม", base: 37 },
+      { maxG: 250, label: "250 กรัม", base: 42 },
+      { maxG: 500, label: "500 กรัม", base: 52 },
+      { maxG: 1000, label: "1 กก.", base: 67 },
+      { maxG: 1500, label: "1.5 กก.", base: 82 },
+      { maxG: 2000, label: "2 กก.", base: 97 },
+      { maxG: 2500, label: "2.5 กก.", base: 100 },
+      { maxG: 3000, label: "3 กก.", base: 105 },
+      { maxG: 3500, label: "3.5 กก.", base: 110 },
+      { maxG: 5000, label: "5 กก.", base: 120 },
+      { maxG: 5500, label: "5.5 กก.", base: 130 },
+      { maxG: 6000, label: "6 กก.", base: 140 },
+      { maxG: 6500, label: "6.5 กก.", base: 150 },
+      { maxG: 7000, label: "7 กก.", base: 160 },
+      { maxG: 7500, label: "7.5 กก.", base: 170 },
+      { maxG: 8000, label: "8 กก.", base: 180 },
+      { maxG: 8500, label: "8.5 กก.", base: 190 },
+      { maxG: 9000, label: "9 กก.", base: 200 },
+      { maxG: 9500, label: "9.5 กก.", base: 210 },
+      { maxG: 10000, label: "10 กก.", base: 220 },
+      { maxG: 11000, label: "11 กก.", base: 230 },
+      { maxG: 12000, label: "12 กก.", base: 240 },
+      { maxG: 13000, label: "13 กก.", base: 250 },
+      { maxG: 14000, label: "14 กก.", base: 260 },
+      { maxG: 15000, label: "15 กก.", base: 270 },
+      { maxG: 16000, label: "16 กก.", base: 280 },
+      { maxG: 17000, label: "17 กก.", base: 290 },
+      { maxG: 18000, label: "18 กก.", base: 300 },
+      { maxG: 19000, label: "19 กก.", base: 310 },
+      { maxG: 20000, label: "20 กก.", base: 320 },
+      { maxG: 21000, label: "21 กก.", base: 330 },
+      { maxG: 22000, label: "22 กก.", base: 340 },
+      { maxG: 23000, label: "23 กก.", base: 350 },
+      { maxG: 24000, label: "24 กก.", base: 360 },
+      { maxG: 25000, label: "25 กก.", base: 380 },
+      { maxG: 26000, label: "26 กก.", base: 400 },
+      { maxG: 27000, label: "27 กก.", base: 420 },
+      { maxG: 28000, label: "28 กก.", base: 440 },
+      { maxG: 29000, label: "29 กก.", base: 460 },
+      { maxG: 30000, label: "30 กก.", base: 480 }
+    ];
+
+    const ECO_RATES = [
+      { maxG: 20, label: "20 กรัม", base: 20 },
+      { maxG: 100, label: "100 กรัม", base: 22 },
+      { maxG: 250, label: "250 กรัม", base: 26 },
+      { maxG: 500, label: "500 กรัม", base: 30 },
+      { maxG: 1000, label: "1 กก.", base: 40 },
+      { maxG: 2000, label: "2 กก.", base: 60 },
+      { maxG: 4000, label: "4 กก.", base: 80 },
+      { maxG: 6000, label: "6 กก.", base: 120 },
+      { maxG: 10000, label: "10 กก.", base: 160 }
+    ];
+
+    const REG_RATES = [
+      { maxG: 10, label: "10 กรัม", env: 18, box: 49 },
+      { maxG: 20, label: "20 กรัม", env: 19, box: 49 },
+      { maxG: 100, label: "100 กรัม", env: 24, box: 49 },
+      { maxG: 250, label: "250 กรัม", env: 30, box: 49 },
+      { maxG: 500, label: "500 กรัม", env: 36, box: 49 },
+      { maxG: 1000, label: "1 กก.", env: 53, box: 60 },
+      { maxG: 2000, label: "2 กก.", env: 75, box: 77 }
+    ];
+
+    // State
+    let customerType = "normal"; // "normal" | "package"
+    let activeTab = "ems";
+    let currentSurcharge = 0;
+    let currentPostcodeInfo = null;
+
+    // DOM
+    const btnNormalCust = document.getElementById("btnNormalCust");
+    const btnPackageCust = document.getElementById("btnPackageCust");
+    const modeDesc = document.getElementById("modeDesc");
+    const badgeTour = document.getElementById("badgeTour");
+    const badgeRem = document.getElementById("badgeRem");
+    const badgeIsl = document.getElementById("badgeIsl");
+
+    const postcodeInput = document.getElementById("postcodeInput");
+    const micBtn = document.getElementById("micBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const voiceStatus = document.getElementById("voiceStatus");
+    const speakResultChk = document.getElementById("speakResultChk");
+
+    const resultBox = document.getElementById("resultBox");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultSurcharge = document.getElementById("resultSurcharge");
+    const resultSub = document.getElementById("resultSub");
+
+    const weightInput = document.getElementById("weightInput");
+    const weightUnit = document.getElementById("weightUnit");
+    const chkFuel = document.getElementById("chkFuel");
+    const chkReceipt = document.getElementById("chkReceipt");
+
+    const emsPrice = document.getElementById("emsPrice");
+    const emsDetail = document.getElementById("emsDetail");
+    const ecoPrice = document.getElementById("ecoPrice");
+    const ecoDetail = document.getElementById("ecoDetail");
+    const regPrice = document.getElementById("regPrice");
+    const regDetail = document.getElementById("regDetail");
+
+    const rateTableWrap = document.getElementById("rateTableWrap");
+    const rateTableNote = document.getElementById("rateTableNote");
+    const tableSurchargeNote = document.getElementById("tableSurchargeNote");
+
+    // ===== Customer Type Toggle =====
+    function setCustomerType(type) {
+      customerType = type;
+      const isPkg = type === "package";
+      btnNormalCust.classList.toggle("active", !isPkg);
+      btnPackageCust.classList.toggle("active", isPkg);
+      modeDesc.textContent = isPkg
+        ? "ลูกค้า Package (A1–A12 / Tier 1–5): ท่องเที่ยว +20 / พื้นที่ห่างไกล +40 / พื้นที่เกาะ +50"
+        : "ลูกค้าทั่วไป: พื้นที่พิเศษ 85 แห่ง บวกเพิ่ม +20 บาท/ชิ้น เท่ากันทุกพื้นที่";
+      badgeTour.textContent = "ท่องเที่ยว +20";
+      badgeRem.textContent = isPkg ? "ห่างไกล +40" : "ห่างไกล +20";
+      badgeIsl.textContent = isPkg ? "เกาะ +50" : "เกาะ +20";
+      checkPostcode(false);
+    }
+
+    btnNormalCust.addEventListener("click", () => setCustomerType("normal"));
+    btnPackageCust.addEventListener("click", () => setCustomerType("package"));
+
+    function getSurchargeForType(areaType) {
+      const isPkg = customerType === "package";
+      if (areaType === "tourist") return 20;
+      if (areaType === "remote") return isPkg ? 40 : 20;
+      if (areaType === "island" || areaType === "island_partial") return isPkg ? 50 : 20;
+      return 0;
+    }
+
+    // ===== Postcode Check =====
+    function speakThai(text) {
+      if (!speakResultChk.checked || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "th-TH";
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function checkPostcode(shouldSpeak = false) {
+      const raw = postcodeInput.value.replace(/\D/g, "").slice(0, 5);
+      if (postcodeInput.value !== raw) postcodeInput.value = raw;
+
+      if (raw.length < 5) {
+        resultBox.style.display = "none";
+        currentSurcharge = 0;
+        currentPostcodeInfo = null;
+        updateCalculator();
+        renderRateTable();
+        return;
+      }
+
+      const info = SPECIAL_AREAS[raw];
+      resultBox.style.display = "block";
+
+      if (!info) {
+        currentSurcharge = 0;
+        currentPostcodeInfo = null;
+        resultBox.className = "result-box result-normal";
+        resultTitle.textContent = `✅ ${raw} — พื้นที่ปกติ`;
+        resultSurcharge.textContent = "+0 บาท";
+        resultSurcharge.style.color = "var(--green)";
+        resultSub.textContent = "ไม่อยู่ในรายการพื้นที่พิเศษ 85 แห่ง คิดตามอัตราปกติ";
+        if (shouldSpeak) speakThai(`รหัสไปรษณีย์ ${raw.split("").join(" ")} พื้นที่ปกติ ไม่บวกเพิ่ม`);
+      } else {
+        const surcharge = getSurchargeForType(info.type);
+        currentSurcharge = info.type === "island_partial" ? surcharge : surcharge;
+        currentPostcodeInfo = { postcode: raw, ...info, surcharge };
+
+        resultBox.className = `result-box result-${info.type}`;
+        resultTitle.textContent = `⚠️ ${raw} — ${info.label}`;
+        resultSurcharge.textContent = info.type === "island_partial"
+          ? `ถ้าอยู่บนเกาะ +${surcharge} บาท`
+          : `+${surcharge} บาท`;
+        resultSurcharge.style.color = "var(--primary)";
+        resultSub.textContent = info.note
+          ? `ที่ทำการ ${info.office} จ.${info.province} — ${info.note}`
+          : `ที่ทำการ ${info.office} จ.${info.province} (${customerType === "package" ? "เรทลูกค้า Package" : "เรทลูกค้าทั่วไป"})`;
+
+        if (shouldSpeak) {
+          const spoken = info.type === "island_partial"
+            ? `${info.office} จังหวัด${info.province} เกาะบางส่วน ${info.note} ถ้าอยู่บนเกาะบวกเพิ่ม ${surcharge} บาท`
+            : `${info.office} จังหวัด${info.province} ${info.label} บวกเพิ่ม ${surcharge} บาท`;
+          speakThai(spoken);
+        }
+      }
+
+      updateCalculator();
+      renderRateTable();
+    }
+
+    postcodeInput.addEventListener("input", () => checkPostcode(false));
+    postcodeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkPostcode(true);
+    });
+    clearBtn.addEventListener("click", () => {
+      postcodeInput.value = "";
+      checkPostcode(false);
+      postcodeInput.focus();
+    });
+
+    // ===== Thai Voice Recognition =====
+    const THAI_DIGITS = {
+      "ศูนย์": "0", "หนึ่ง": "1", "เอ็ด": "1", "สอง": "2", "ยี่": "2",
+      "สาม": "3", "สี่": "4", "ห้า": "5", "หก": "6", "เจ็ด": "7",
+      "แปด": "8", "เก้า": "9", "๐": "0", "๑": "1", "๒": "2", "๓": "3",
+      "๔": "4", "๕": "5", "๖": "6", "๗": "7", "๘": "8", "๙": "9"
+    };
+
+    function extractFiveDigits(transcript) {
+      let s = transcript.trim();
+      for (const [k, v] of Object.entries(THAI_DIGITS)) {
+        s = s.split(k).join(v);
+      }
+      const digits = s.replace(/\D/g, "");
+      return digits.slice(0, 5);
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (!SpeechRecognition) {
+      micBtn.disabled = true;
+      voiceStatus.textContent = "เบราว์เซอร์นี้ไม่รองรับการรับเสียง กรุณาใช้ Google Chrome หรือ Microsoft Edge";
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = "th-TH";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        micBtn.classList.add("listening");
+        micBtn.textContent = "🔴 กำลังฟัง... พูดเลข 5 หลัก";
+        voiceStatus.textContent = "กำลังฟังเสียง...";
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const digits = extractFiveDigits(transcript);
+        voiceStatus.textContent = `ได้ยินว่า: "${transcript}" → แปลงเป็น: ${digits || "(ไม่พบตัวเลข)"}`;
+        if (digits.length === 5) {
+          postcodeInput.value = digits;
+          checkPostcode(true);
+        } else if (digits.length > 0) {
+          postcodeInput.value = digits;
+          voiceStatus.textContent += " (กรุณาพูดให้ครบ 5 หลัก)";
+        }
+      };
+
+      recognition.onerror = (e) => {
+        voiceStatus.textContent = `ไม่สามารถรับเสียงได้ (${e.error}) — กรุณาอนุญาตไมโครโฟนแล้วลองใหม่`;
+      };
+
+      recognition.onend = () => {
+        micBtn.classList.remove("listening");
+        micBtn.textContent = "🎤 พูดรหัส 5 หลัก";
+      };
+
+      micBtn.addEventListener("click", () => {
+        try { recognition.start(); } catch (_) {}
+      });
+    }
+
+    // ===== Weight Calculator =====
+    function getWeightInGrams() {
+      const val = parseFloat(weightInput.value);
+      if (isNaN(val) || val <= 0) return 0;
+      return weightUnit.value === "kg" ? val * 1000 : val;
+    }
+
+    function updateCalculator() {
+      const g = getWeightInGrams();
+      const fuel = chkFuel.checked ? 3 : 0;
+      const receipt = chkReceipt.checked;
+      const extra = currentSurcharge;
+
+      // EMS
+      const emsRow = EMS_RATES.find((r) => g > 0 && g <= r.maxG);
+      if (!g) {
+        emsPrice.textContent = "-";
+        emsDetail.textContent = "กรอกน้ำหนักเพื่อคำนวณ";
+      } else if (!emsRow) {
+        emsPrice.textContent = "เกิน 30 กก.";
+        emsDetail.textContent = "EMS รับสูงสุด 30 กก.";
+      } else {
+        const total = emsRow.base + fuel + (receipt ? 12 : 0) + extra;
+        emsPrice.textContent = `${total} บาท`;
+        emsDetail.textContent = `พิกัด ≤ ${emsRow.label} | ฐาน ${emsRow.base}${fuel ? ` + Fuel 3` : ""}${receipt ? ` + ตอบรับ 12` : ""}${extra ? ` + พื้นที่ ${extra}` : ""}`;
+      }
+
+      // eCo-Post
+      const ecoRow = ECO_RATES.find((r) => g > 0 && g <= r.maxG);
+      if (!g) {
+        ecoPrice.textContent = "-";
+        ecoDetail.textContent = "กรอกน้ำหนักเพื่อคำนวณ";
+      } else if (!ecoRow) {
+        ecoPrice.textContent = "เกิน 10 กก.";
+        ecoDetail.textContent = "eCo-Post รับสูงสุด 10 กก.";
+      } else {
+        const total = ecoRow.base + fuel + (receipt ? 3 : 0) + extra;
+        ecoPrice.textContent = `${total} บาท`;
+        ecoDetail.textContent = `พิกัด ≤ ${ecoRow.label} | ฐาน ${ecoRow.base}${fuel ? ` + Fuel 3` : ""}${receipt ? ` + ตอบรับ 3` : ""}${extra ? ` + พื้นที่ ${extra}` : ""}`;
+      }
+
+      // Registered
+      const regRow = REG_RATES.find((r) => g > 0 && g <= r.maxG);
+      if (!g) {
+        regPrice.textContent = "-";
+        regDetail.textContent = "กรอกน้ำหนักเพื่อคำนวณ";
+      } else if (!regRow) {
+        regPrice.textContent = "เกิน 2 กก.";
+        regDetail.textContent = "ลงทะเบียนรับสูงสุด 2 กก.";
+      } else {
+        const envTotal = regRow.env + (receipt ? 3 : 0);
+        const boxTotal = regRow.box + (receipt ? 3 : 0);
+        regPrice.textContent = `ซอง ${envTotal} / กล่อง ${boxTotal} บาท`;
+        regDetail.textContent = `พิกัด ≤ ${regRow.label}${receipt ? " (รวมตอบรับ +3)" : ""} • ลงทะเบียนไม่บวกพื้นที่พิเศษ`;
+      }
+    }
+
+    [weightInput, weightUnit, chkFuel, chkReceipt].forEach((el) => {
+      el.addEventListener("input", () => { updateCalculator(); renderRateTable(); });
+      el.addEventListener("change", () => { updateCalculator(); renderRateTable(); });
+    });
+
+    // ===== Rate Tables =====
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        renderRateTable();
+      });
+    });
+
+    function renderRateTable() {
+      const g = getWeightInGrams();
+      const extra = currentSurcharge;
+      tableSurchargeNote.textContent = extra > 0
+        ? `* ตาราง EMS และ eCo-Post แสดงยอดรวมบวกพื้นที่พิเศษ +${extra} บาทแล้ว`
+        : "";
+
+      if (activeTab === "ems") {
+        const matched = EMS_RATES.find((r) => g > 0 && g <= r.maxG);
+        rateTableWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>น้ำหนักไม่เกิน</th>
+                <th>อัตราฐาน${extra ? ` (+${extra})` : ""}</th>
+                <th>รวม Fuel +3</th>
+                <th>รวมตอบรับ +12</th>
+                <th>รวม Fuel และตอบรับ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${EMS_RATES.map((r) => `
+                <tr class="${matched && matched.maxG === r.maxG ? "highlight-row" : ""}">
+                  <td>${r.label}</td>
+                  <td>${r.base + extra}</td>
+                  <td>${r.base + 3 + extra}</td>
+                  <td>${r.base + 12 + extra}</td>
+                  <td>${r.base + 15 + extra}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>`;
+        rateTableNote.textContent = "มาตรฐาน: ผลรวม 3 ด้านไม่เกิน 120 ซม. และด้านยาวที่สุดไม่เกิน 60 ซม. · เกินเกณฑ์: ผลรวม 3 ด้านไม่เกิน 240 ซม. และคิดน้ำหนักปริมาตร · Fuel Charge 3 บาท · ใบตอบรับ 12 บาท · รับประกันสูงสุด 50,000 บาท";
+      } else if (activeTab === "eco") {
+        const matched = ECO_RATES.find((r) => g > 0 && g <= r.maxG);
+        rateTableWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>น้ำหนักไม่เกิน</th>
+                <th>อัตราฐาน${extra ? ` (+${extra})` : ""}</th>
+                <th>รวม Fuel +3</th>
+                <th>รวมตอบรับ +3</th>
+                <th>รวม Fuel และตอบรับ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ECO_RATES.map((r) => `
+                <tr class="${matched && matched.maxG === r.maxG ? "highlight-row" : ""}">
+                  <td>${r.label}</td>
+                  <td>${r.base + extra}</td>
+                  <td>${r.base + 3 + extra}</td>
+                  <td>${r.base + 3 + extra}</td>
+                  <td>${r.base + 6 + extra}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>`;
+        rateTableNote.textContent = "ผลรวม 3 ด้านไม่เกิน 120 ซม. และด้านยาวที่สุดไม่เกิน 60 ซม. · Fuel Charge 3 บาท · ใบตอบรับ 3 บาท";
+      } else {
+        const matched = REG_RATES.find((r) => g > 0 && g <= r.maxG);
+        rateTableWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>น้ำหนักไม่เกิน</th>
+                <th>ซอง</th>
+                <th>ซอง + ตอบรับ 3</th>
+                <th>หีบห่อ</th>
+                <th>หีบห่อ + ตอบรับ 3</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${REG_RATES.map((r) => `
+                <tr class="${matched && matched.maxG === r.maxG ? "highlight-row" : ""}">
+                  <td>${r.label}</td>
+                  <td>${r.env}</td>
+                  <td>${r.env + 3}</td>
+                  <td>${r.box}</td>
+                  <td>${r.box + 3}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>`;
+        rateTableNote.textContent = "ผลรวม 3 ด้านไม่เกิน 90 ซม. · ใบตอบรับ 3 บาท · รับประกันสูงสุด 5,000 บาท (ค่าดำเนินการ 15 บาท + 5 บาท/500 บาท) · ไม่บวกค่าพื้นที่พิเศษ";
+      }
+    }
+
+    // Init
+    updateCalculator();
+    renderRateTable();
+  </script>
+</body>
+</html>
