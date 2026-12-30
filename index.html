@@ -841,26 +841,40 @@
     let voiceIdleTimer = null;
     let lastSpokenDigits = "";
 
-    if (!SpeechRecognition) {
-      micBtn.disabled = true;
-      voiceStatus.textContent = "เบราว์เซอร์นี้ไม่รองรับการรับเสียง กรุณาใช้ Google Chrome หรือ Microsoft Edge";
-    } else {
-      recognition = new SpeechRecognition();
-      recognition.lang = "th-TH";
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
+    function stopListening() {
+      clearTimeout(voiceIdleTimer);
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+      }
+    }
 
-      recognition.onstart = () => {
+    function startListening() {
+      if (!SpeechRecognition) return;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      clearTimeout(voiceIdleTimer);
+
+      // สร้าง instance ใหม่ทุกครั้ง เพื่อแก้บั๊ก Chrome ที่ไม่รับเสียงในครั้งที่ 2
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+        recognition = null;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = "th-TH";
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      recognition = rec;
+
+      rec.onstart = () => {
         isListening = true;
         lastSpokenDigits = "";
-        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         micBtn.classList.add("listening");
         micBtn.textContent = "⏹️ หยุดฟัง (กำลังรับเสียง...)";
         voiceStatus.textContent = "🎤 พูดเลข 2 ตัวแรก หรือครบ 5 หลักได้เลย...";
       };
 
-      recognition.onresult = (event) => {
+      rec.onresult = (event) => {
         clearTimeout(voiceIdleTimer);
         let fullTranscript = "";
         let isFinal = false;
@@ -875,23 +889,21 @@
         if (digits.length >= 2) {
           lastSpokenDigits = digits;
           postcodeInput.value = digits;
-          // ระหว่างพูดยังไม่อ่านเสียงออกลำโพง เพื่อไม่ให้เสียงแทรกไมค์
           checkPostcode(false);
 
           if (digits.length === 5) {
-            try { recognition.stop(); } catch (_) {}
+            try { rec.stop(); } catch (_) {}
           } else if (!isFinal) {
-            // ถ้าหยุดพูดเกิน 1 วินาทีหลังได้เลข 2-4 หลัก ให้จบการฟังทันที
             voiceIdleTimer = setTimeout(() => {
-              if (isListening) {
-                try { recognition.stop(); } catch (_) {}
+              if (isListening && recognition === rec) {
+                try { rec.stop(); } catch (_) {}
               }
             }, 1000);
           }
         }
       };
 
-      recognition.onerror = (e) => {
+      rec.onerror = (e) => {
         clearTimeout(voiceIdleTimer);
         if (e.error === "no-speech") {
           voiceStatus.textContent = "ไม่ได้ยินเสียงพูด กรุณากดปุ่มไมค์แล้วลองใหม่";
@@ -900,24 +912,39 @@
         }
       };
 
-      recognition.onend = () => {
+      rec.onend = () => {
         clearTimeout(voiceIdleTimer);
-        isListening = false;
-        micBtn.classList.remove("listening");
-        micBtn.textContent = "🎤 พูดรหัส 5 หลัก";
-        // อ่านผลออกเสียงหลังปิดไมค์เรียบร้อยแล้ว (เสียงไม่ตีกัน)
-        if (lastSpokenDigits.length >= 2) {
-          checkPostcode(true);
+        if (recognition === rec) {
+          isListening = false;
+          recognition = null;
+          micBtn.classList.remove("listening");
+          micBtn.textContent = "🎤 พูดรหัส 5 หลัก";
+          if (lastSpokenDigits.length >= 2) {
+            checkPostcode(true);
+          }
         }
       };
 
+      postcodeInput.value = "";
+      checkPostcode(false);
+      try {
+        rec.start();
+      } catch (err) {
+        isListening = false;
+        recognition = null;
+        voiceStatus.textContent = "เริ่มรับเสียงไม่สำเร็จ กรุณากดปุ่มไมค์อีกครั้ง";
+      }
+    }
+
+    if (!SpeechRecognition) {
+      micBtn.disabled = true;
+      voiceStatus.textContent = "เบราว์เซอร์นี้ไม่รองรับการรับเสียง กรุณาใช้ Google Chrome หรือ Microsoft Edge";
+    } else {
       micBtn.addEventListener("click", () => {
         if (isListening) {
-          try { recognition.stop(); } catch (_) {}
+          stopListening();
         } else {
-          postcodeInput.value = "";
-          checkPostcode(false);
-          try { recognition.start(); } catch (_) {}
+          startListening();
         }
       });
     }
