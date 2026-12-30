@@ -817,7 +817,7 @@
       postcodeInput.focus();
     });
 
-    // ===== Thai Voice Recognition =====
+    // ===== Thai Voice Recognition (Smooth & Fast) =====
     const THAI_DIGITS = {
       "ศูนย์": "0", "หนึ่ง": "1", "เอ็ด": "1", "สอง": "2", "ยี่": "2",
       "สาม": "3", "สี่": "4", "ห้า": "5", "หก": "6", "เจ็ด": "7",
@@ -827,15 +827,19 @@
 
     function extractFiveDigits(transcript) {
       let s = transcript.trim();
+      // รองรับคำพูดแบบ "ตองศูนย์", "เบิ้ลศูนย์"
+      s = s.replace(/ตอง\s*ศูนย์/g, "000").replace(/เบิ้ล\s*ศูนย์/g, "00");
       for (const [k, v] of Object.entries(THAI_DIGITS)) {
         s = s.split(k).join(v);
       }
-      const digits = s.replace(/\D/g, "");
-      return digits.slice(0, 5);
+      return s.replace(/\D/g, "").slice(0, 5);
     }
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
+    let isListening = false;
+    let voiceIdleTimer = null;
+    let lastSpokenDigits = "";
 
     if (!SpeechRecognition) {
       micBtn.disabled = true;
@@ -843,45 +847,78 @@
     } else {
       recognition = new SpeechRecognition();
       recognition.lang = "th-TH";
+      recognition.continuous = false;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
+        isListening = true;
+        lastSpokenDigits = "";
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         micBtn.classList.add("listening");
-        micBtn.textContent = "🔴 กำลังฟัง... พูด 2 หรือ 5 หลัก";
-        voiceStatus.textContent = "กำลังฟังเสียง (แสดงผลทันทีระหว่างพูด)...";
+        micBtn.textContent = "⏹️ หยุดฟัง (กำลังรับเสียง...)";
+        voiceStatus.textContent = "🎤 พูดเลข 2 ตัวแรก หรือครบ 5 หลักได้เลย...";
       };
 
       recognition.onresult = (event) => {
+        clearTimeout(voiceIdleTimer);
         let fullTranscript = "";
         let isFinal = false;
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        for (let i = 0; i < event.results.length; i++) {
           fullTranscript += event.results[i][0].transcript;
           if (event.results[i].isFinal) isFinal = true;
         }
+
         const digits = extractFiveDigits(fullTranscript);
-        voiceStatus.textContent = `ได้ยินว่า: "${fullTranscript.trim()}" → ${digits || "..."}`;
+        voiceStatus.textContent = `ได้ยิน: "${fullTranscript.trim()}" → ${digits || "..."}`;
 
         if (digits.length >= 2) {
+          lastSpokenDigits = digits;
           postcodeInput.value = digits;
-          checkPostcode(isFinal || digits.length === 5);
+          // ระหว่างพูดยังไม่อ่านเสียงออกลำโพง เพื่อไม่ให้เสียงแทรกไมค์
+          checkPostcode(false);
+
           if (digits.length === 5) {
             try { recognition.stop(); } catch (_) {}
+          } else if (!isFinal) {
+            // ถ้าหยุดพูดเกิน 1 วินาทีหลังได้เลข 2-4 หลัก ให้จบการฟังทันที
+            voiceIdleTimer = setTimeout(() => {
+              if (isListening) {
+                try { recognition.stop(); } catch (_) {}
+              }
+            }, 1000);
           }
         }
       };
 
       recognition.onerror = (e) => {
-        voiceStatus.textContent = `ไม่สามารถรับเสียงได้ (${e.error}) — กรุณาอนุญาตไมโครโฟนแล้วลองใหม่`;
+        clearTimeout(voiceIdleTimer);
+        if (e.error === "no-speech") {
+          voiceStatus.textContent = "ไม่ได้ยินเสียงพูด กรุณากดปุ่มไมค์แล้วลองใหม่";
+        } else if (e.error !== "aborted") {
+          voiceStatus.textContent = `ไม่สามารถรับเสียงได้ (${e.error}) — กรุณาอนุญาตไมโครโฟน`;
+        }
       };
 
       recognition.onend = () => {
+        clearTimeout(voiceIdleTimer);
+        isListening = false;
         micBtn.classList.remove("listening");
         micBtn.textContent = "🎤 พูดรหัส 5 หลัก";
+        // อ่านผลออกเสียงหลังปิดไมค์เรียบร้อยแล้ว (เสียงไม่ตีกัน)
+        if (lastSpokenDigits.length >= 2) {
+          checkPostcode(true);
+        }
       };
 
       micBtn.addEventListener("click", () => {
-        try { recognition.start(); } catch (_) {}
+        if (isListening) {
+          try { recognition.stop(); } catch (_) {}
+        } else {
+          postcodeInput.value = "";
+          checkPostcode(false);
+          try { recognition.start(); } catch (_) {}
+        }
       });
     }
 
