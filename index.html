@@ -336,7 +336,7 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <h1>📮 เช็คพื้นที่พิเศษ &amp; อัตราค่าบริการไปรษณีย์ไทย <span style="font-size:12px; font-weight:600; background:rgba(255,255,255,0.22); padding:2px 8px; border-radius:999px; vertical-align:middle; margin-left:4px;">v1.5</span></h1>
+        <h1>📮 เช็คพื้นที่พิเศษ &amp; อัตราค่าบริการไปรษณีย์ไทย <span style="font-size:12px; font-weight:600; background:rgba(255,255,255,0.22); padding:2px 8px; border-radius:999px; vertical-align:middle; margin-left:4px;">v1.6</span></h1>
         <p id="modeDesc">ลูกค้าทั่วไป: พื้นที่พิเศษ 85 แห่ง บวกเพิ่ม +20 บาท/ชิ้น เท่ากันทุกพื้นที่</p>
       </div>
       <div class="customer-switch">
@@ -670,6 +670,12 @@
     }
 
     // ===== Postcode Validation & Check =====
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      // บน iOS Safari การใช้ speechSynthesis จะยึด AudioSession ทำให้ไมค์ครั้งที่ 2 ไม่รับเสียง
+      speakResultChk.checked = false;
+    }
+
     function isValidThaiPostcodePrefix(str) {
       if (str.length < 2) return true;
       const p2 = parseInt(str.slice(0, 2), 10);
@@ -859,7 +865,9 @@
 
     function startListening() {
       if (!SpeechRecognition) return;
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (!isIOS && "speechSynthesis" in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+      }
       stopListening();
 
       const rec = new SpeechRecognition();
