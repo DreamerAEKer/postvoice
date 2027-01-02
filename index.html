@@ -523,7 +523,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         </div>
         <div>
-          <div class="brand-title">PostVoice <span class="ver-pill">v2.2</span></div>
+          <div class="brand-title">PostVoice <span class="ver-pill">v2.3</span></div>
           <div class="brand-sub" id="modeDesc">ลูกค้าทั่วไป • พื้นที่พิเศษ 85 แห่ง +20 บาท</div>
         </div>
       </div>
@@ -549,7 +549,7 @@
 
       <div class="input-group">
         <div class="postcode-wrap">
-          <input type="text" id="postcodeInput" class="postcode-input" maxlength="5" inputmode="numeric" placeholder="เช่น 58130 หรือ 58" />
+          <input type="text" id="postcodeInput" class="postcode-input" placeholder="พิมพ์หรือพูดผ่านไมค์คีย์บอร์ด เช่น 58130" />
           <button type="button" class="clear-x" id="clearBtn" aria-label="ล้าง">✕</button>
         </div>
         <button type="button" class="btn-mic" id="micBtn">
@@ -802,6 +802,9 @@
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     speakResultChk.checked = !isIOS;
+    if (isIOS) {
+      voiceStatus.textContent = "บน iPhone แนะนำแตะช่องพิมพ์แล้วกดปุ่มไมค์ที่คีย์บอร์ด iPhone (รับเสียงได้ทุกรอบไม่มีค้าง)";
+    }
 
     function setCustomerType(type) {
       customerType = type;
@@ -843,7 +846,7 @@
     }
 
     function checkPostcode(shouldSpeak = false) {
-      const raw = postcodeInput.value.replace(/\D/g, "").slice(0, 5);
+      const raw = extractFiveDigits(postcodeInput.value);
       if (postcodeInput.value !== raw) postcodeInput.value = raw;
       clearBtn.classList.toggle("show", raw.length > 0);
 
