@@ -424,7 +424,7 @@
 
     .calc-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
     }
     @media (max-width: 720px) {
@@ -523,7 +523,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         </div>
         <div>
-          <div class="brand-title">PostVoice <span class="ver-pill">v2.1</span></div>
+          <div class="brand-title">PostVoice <span class="ver-pill">v2.2</span></div>
           <div class="brand-sub" id="modeDesc">ลูกค้าทั่วไป • พื้นที่พิเศษ 85 แห่ง +20 บาท</div>
         </div>
       </div>
@@ -617,11 +617,6 @@
           <div class="price-big" id="ecoPrice">-</div>
           <div class="price-detail" id="ecoDetail">-</div>
         </div>
-        <div class="price-card">
-          <div class="price-card-label">ลงทะเบียน (สูงสุด 2 กก.)</div>
-          <div class="price-big" id="regPrice">-</div>
-          <div class="price-detail" id="regDetail">-</div>
-        </div>
       </div>
     </section>
 
@@ -635,7 +630,6 @@
       <div class="tabs">
         <button type="button" class="tab-btn active" data-tab="ems">EMS ในประเทศ</button>
         <button type="button" class="tab-btn" data-tab="eco">eCo-Post</button>
-        <button type="button" class="tab-btn" data-tab="reg">ลงทะเบียน</button>
       </div>
 
       <div class="table-wrap" id="rateTableWrap"></div>
@@ -801,8 +795,6 @@
     const emsDetail = document.getElementById("emsDetail");
     const ecoPrice = document.getElementById("ecoPrice");
     const ecoDetail = document.getElementById("ecoDetail");
-    const regPrice = document.getElementById("regPrice");
-    const regDetail = document.getElementById("regDetail");
 
     const rateTableWrap = document.getElementById("rateTableWrap");
     const rateTableNote = document.getElementById("rateTableNote");
@@ -1096,16 +1088,6 @@
         const total = ecoRow.base + fuel + (receipt ? 3 : 0) + extra;
         ecoPrice.textContent = `${total} ฿`;
         ecoDetail.textContent = `≤ ${ecoRow.label} | ฐาน ${ecoRow.base}${fuel ? ` + Fuel 3` : ""}${receipt ? ` + ตอบรับ 3` : ""}${extra ? ` + พื้นที่ ${extra}` : ""}`;
-      }
-
-      const regRow = REG_RATES.find((r) => g > 0 && g <= r.maxG);
-      if (!g) { regPrice.textContent = "-"; regDetail.textContent = "กรอกน้ำหนัก"; }
-      else if (!regRow) { regPrice.textContent = "เกิน 2 กก."; regDetail.textContent = "สูงสุด 2 กก."; }
-      else {
-        const envTotal = regRow.env + (receipt ? 3 : 0);
-        const boxTotal = regRow.box + (receipt ? 3 : 0);
-        regPrice.textContent = `${envTotal} / ${boxTotal} ฿`;
-        regDetail.textContent = `ซอง ${envTotal} • กล่อง ${boxTotal} (ไม่บวกพื้นที่พิเศษ)`;
       }
     }
 
